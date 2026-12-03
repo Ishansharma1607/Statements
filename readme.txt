@@ -1,3 +1,107 @@
+
+Jira C166472-43832 — Netting Payment Release Scheduler
+
+We are starting a NEW Jira task assigned by Mohan.
+
+Our previous task, C166472-44122 (Netting GI Release Scheduler), has been merged. Do not modify the merged implementation unless an actual dependency requires it.
+
+Requirement
+
+Jira: C166472-43832
+
+Title: Netting Payment Release Scheduler
+
+Description:
+"Net parent already generated payment message but not transmitted to downstream should be picked and release to partner like MM Payment Release Scheduler."
+
+Mohan's instructions:
+
+- This task is similar to the existing PaymentReleaseProcess class.
+- Use the stored procedure:
+  "PKG_QLM_NETTING_MGMT.PRC_NET_PYMT_RELEASE_SCHED"
+- Follow the existing scheduler architecture.
+
+Step 1 — Repository investigation
+
+Inspect the QFXLM Engine repository and locate:
+
+1. The existing PaymentReleaseProcess / PaymentReleaseProcessor class (identify the exact name).
+2. Its parent class and lifecycle methods.
+3. Its initialize(), validate(), process() and other relevant methods.
+4. How it retrieves pending payments.
+5. How it sends or releases payments downstream.
+6. How it updates payment statuses.
+7. Which existing utility methods it reuses.
+8. Its job, step and tasklet configuration in qlmJobs.xml.
+9. Relevant unit tests.
+
+Identify the exact processing sequence, including the database procedures and messaging methods used by the existing scheduler.
+
+Step 2 — Database investigation
+
+Inspect the QFXLM DB repository.
+
+Locate:
+
+"PKG_QLM_NETTING_MGMT.PRC_NET_PYMT_RELEASE_SCHED"
+
+Examine the latest available version, including the procedure specification and body.
+
+Determine:
+
+- All input and output parameters, in exact order.
+- Whether it returns a cursor, Oracle collection or status values.
+- Which Netting tables it reads or updates.
+- Eligible payment statuses and downstream transmission conditions.
+- How the returned data maps to Java DTOs.
+- Whether the stored procedure changes statuses before returning records.
+- Whether additional database updates are required after release.
+- Any transaction or duplicate-payment risks.
+
+Do not guess the procedure's contract. Report if it cannot be found.
+
+Step 3 — Architecture comparison
+
+Compare the existing payment release scheduler with the Netting payment requirement.
+
+Identify what can be reused directly and what must differ.
+
+Check whether existing payment DTOs, database utilities and messaging utilities already support Netting.
+
+Do not assume that the Netting GI scheduler's logic or status codes apply to payment release.
+
+Follow Mohan's preference for minimal changes and existing project architecture.
+
+Step 4 — Implementation plan
+
+Before writing production code, provide:
+
+1. Proposed new Java class name.
+2. Existing reference files to follow.
+3. Exact DB procedure call and parameters.
+4. Proposed processing flow.
+5. Required Spring XML registrations.
+6. Existing utilities to reuse.
+7. Required unit tests.
+8. Any missing business-object ID or scheduler configuration.
+9. Dependencies or unanswered questions requiring Mohan's input.
+
+Restrictions
+
+- Do not modify unrelated classes.
+- Do not change the previous Netting GI Release Scheduler unnecessarily.
+- Do not invent procedure parameters or status codes.
+- Do not create new utilities when existing ones are suitable.
+- Do not modify DB procedures.
+- Do not commit, push, create a PR or deploy.
+
+First complete the investigation and give me a detailed, file-specific implementation plan. Do not begin production code changes until the actual payment-release procedure and reference scheduler have been understood.
+
+
+
+₹-₹&#-₹&&₹-₹
+
+
 Perform the final review of Jira C166472-44122 / PR #589 against the current working-tree diff.
 
 Mohan's three requested changes have now been implemented. Do not refactor or rewrite working code.
