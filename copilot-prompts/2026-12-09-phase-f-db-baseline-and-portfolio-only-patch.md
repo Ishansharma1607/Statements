@@ -20,21 +20,44 @@ The DB checkout is **on a feature branch for an unrelated Jira**, with four unco
 
 ## Goal of this phase
 
-Find a **source- and ownership-proven baseline** for the DB Portfolio change, and only then produce a minimal Portfolio-owned patch *in an isolated checkout* that does not touch or disrupt the existing unrelated DB working tree. Do not commit/push/PR/deploy. Do not perform unauthorized DEV database DDL/DML or package compilation.
+**Explicit approval from me: fetch the latest DB remote main and create a NEW local Portfolio DB feature branch based on that fetched main, using a separate clean Git worktree. Then inspect its actual schema and, if the Cash SI dependency is resolved in that baseline, implement the minimal Portfolio-only DB changes there.** Do not disturb the unrelated modified DB checkout. No commit, push, PR, deployment or DEV database mutation.
 
-### Gate 1 — determine authoritative Cash SI baseline
+### Step 1 — fetch latest main and CREATE the local branch/worktree (authorized now)
 
-Use existing approved company repository access/local Git refs to inspect:
-- the Cash SI reference DB implementation and its release and rollback scripts;
-- whether it is merged into the **actual intended target branch**, not merely present as a local merge simulation or Git object;
-- the target branch and current latest commit, where available;
-- code ownership and expected migration order, as confirmed by DB owner/reviewer.
+First show the original DB checkout's `git status --short` and branch. Its uncommitted mixed changes and unrelated untracked compile log MUST remain exactly as they are.
 
-**A local PR head, merge ref, or merge simulation is NOT evidence of approval or deployment.** If merge status or approved target baseline is still unknown, **STOP before DB edits or branch/worktree creation** and report the exact information needed from Harsha/Ragul/DB owner. Show the concise question to ask and the precise Git ref you found. Avoid attempting to bypass corporate SSO.
+You have my **explicit permission to fetch and create a local branch/worktree for this Jira**. From the DB repository:
+```sh
+git fetch origin main
+git rev-parse origin/main
+git worktree list
+git branch --list feature/C166472-44787-portfolio-incoming-static-db
+```
+If the proposed branch or target worktree path already exists, inspect it; **choose a clearly unique safe name/path**, rather than overwriting or deleting anything.
 
-### Gate 2 — plan exact minimal Portfolio delta
+Then create a **separate clean checkout** based directly on the **newly fetched** `origin/main`, e.g.:
+```sh
+git worktree add -b feature/C166472-44787-portfolio-incoming-static-db ../qfxlm-db-portfolio-incoming-static origin/main
+```
+Inside this new worktree, verify the new branch tracks/starts at the fetched main commit:
+```sh
+git status --short
+git branch -vv
+git rev-parse HEAD
+git rev-parse origin/main
+```
+This is the safe equivalent of starting from the latest pulled main; **do not run `git pull` or `git checkout main` inside the unrelated dirty DB checkout**. If `git fetch origin main` fails due to company access, do NOT claim the branch uses the latest main, and do not create it from stale refs without informing me.
 
-Only if Gate 1 is satisfied, compare the approved Cash SI baseline against the current problematic four-file working-tree diff.
+### Step 2 — determine Cash SI baseline from the freshly fetched main
+
+Inspect the **new** worktree's actual code and migration history. Check whether Cash SI's column, parameter, insert mapping and migration are already present in `origin/main` and how they relate to local reference commit and PR #4362. A PR head, local merge simulation, or commit object is **not** proof of merger.
+
+- If Cash SI is already incorporated into fetched `origin/main`, proceed to the minimal Portfolio-only DB patch (Step 3).
+- If Cash SI is NOT yet on fetched `origin/main`, **keep the freshly created branch/worktree clean** and report the dependency plus a precise question for Harsha/Ragul/DB owner. Do not cherry-pick, merge, independently recreate Cash SI's DB changes, or invent a joint rollout. Wait for the approved dependency resolution before changing DB files.
+
+### Step 3 — implement minimal Portfolio delta ONLY if Cash SI is present in latest main
+
+Only after Step 2 confirms the fetched main contains the approved Cash SI contract, inspect the current mixed four-file diff as a reference **without copying it wholesale**, then implement only Portfolio-owned changes in the NEW worktree.
 
 The Portfolio-only patch should, if supported by the actual current schema and DB conventions:
 1. Add only the Portfolio identifier column to the incoming static-message **header** DDL/migration (verify appropriate data type/length first).
@@ -47,13 +70,11 @@ The Portfolio-only patch should, if supported by the actual current schema and D
 
 Check method-signature/parameter-order compatibility with the Java changes, both named and positional Oracle callers, and whether any Java `p_cash_si_id` binding is a justified compatibility dependency. Do not change Java unless a concrete contract mismatch is identified and reported for approval.
 
-### Gate 3 — create isolated patch only when authorized
+### Step 4 — isolate and verify DB edits (authorized locally, not for deployment)
 
-If and only if the developer has explicitly approved creating a new worktree/feature branch **and** the approved Cash SI target baseline is known, create an isolated clean worktree for Portfolio. Never use the unrelated DB feature branch for this Jira. Do not stash, reset, checkout over, restore, or clean existing local changes or delete the old compile log.
+The permission to create a branch and make local DB source edits is now granted **only in the new clean Portfolio worktree** and **only when the Cash SI dependency is satisfied**. Do not modify the unrelated checkout, its pre-existing four-file diff, or its untracked log.
 
-Apply the smallest Portfolio-only changes, without wholesale file copy from the mixed worktree. Diff against the approved baseline to prove that **no Cash SI-owned migration/rollback, unrelated DB changes, or old code has changed**.
-
-If worktree/branch creation is not explicitly authorized yet, **only output the exact safe command sequence and planned file hunks; do not execute it**.
+Diff the resulting Portfolio worktree against its fetched `origin/main` base. Verify that the only changed DB files/hunks are the necessary Portfolio header DDL, package spec/body and correctly scoped release/rollback migration. In particular, rollback must NEVER remove `CASH_SI_ID` or change any Cash SI-owned behavior. Do not introduce unrelated formatting edits. **Do not stage, commit, push, create PR, or deploy** without my later permission.
 
 ### Verification
 
@@ -65,11 +86,11 @@ If worktree/branch creation is not explicitly authorized yet, **only output the 
 
 ### Output (concise)
 
-1. **Gate 1:** approved Cash SI target baseline? Exact branch/commit/evidence, or BLOCKED and short message to DB owner.
-2. **Gate 2:** exact Portfolio-only file changes, preserving Cash SI and pre-existing behavior; safe rollback.
-3. **Gate 3:** isolated patch implemented or not, and why; list file paths and diffs if implemented.
+1. **Branch:** exact fetched `origin/main` SHA; new local feature branch name and worktree path, or clear fetch failure.
+2. **Cash SI dependency:** present in fetched main or BLOCKED, with file/commit evidence and precise question to DB owner.
+3. **Portfolio-only patch:** exact files/hunks implemented in isolated worktree (only if dependency satisfied); safe rollback and source-proof of procedure compatibility, or clear reason why no DB edits were made.
 4. **Tests:** exact checks run, and what is still unverified.
-5. **Git:** exact status in Java and both DB checkouts; no unapproved commit/push/branch changes.
+5. **Git:** exact status in Java, original dirty DB checkout and new clean Portfolio DB worktree; confirm no commit/push and original work preserved.
 6. Only high-impact questions needed before final review.
 
 **Do not start another multi-round Java cleanup. Existing six Java files and 125 passing focused tests are the baseline to preserve.**
