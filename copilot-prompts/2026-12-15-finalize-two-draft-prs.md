@@ -16,10 +16,26 @@ Two NEW standalone, independent local worktrees were created from freshly fetche
 - The new standalone DB signature ends with the optional message timestamp and then optional Portfolio identifier. The standalone Java binding matches it. **No Cash SI parameter slot is present in either standalone first-merge change set.**
 - Several older/dirty worktrees and a colleague's pending Cash SI code exist; leave all of them untouched.
 
+## 0. REQUIRED — rename/create feature branches using our actual Jira naming convention
+
+**Before staging or committing, inspect a few EXISTING feature branches in EACH corporate repository** (`git branch -r` / `git ls-remote --heads origin`) and follow the established naming format. Use our actual assigned Jira IDs:
+- **Customer Jira:** `C166472-44789`
+- **Portfolio Jira:** `C166472-44787`
+
+For the combined **Java** Customer/Flex + Portfolio change, use **either one Jira** as the branch prefix, since one Java change set handles both; prefer `C166472-44787` or `C166472-44789` depending on the repo's established precedent, and mention **both** Jira IDs in the eventual PR title/description. Example candidate only: `feature/C166472-44787-customer-portfolio-incoming-static`.
+
+For the **DB** Portfolio change, use `C166472-44787` as its branch prefix. Example candidate only: `feature/C166472-44787-portfolio-incoming-static-db`.
+
+**Do not blindly use these examples** if the corporate branch convention uses a different pattern; determine the pattern from actual remote branches first. Do not reuse a Jira ID belonging to an unrelated task.
+
+The current standalone worktrees already contain correct unstaged work on descriptive branches. **Preserve those exact edits.** If possible, safely rename each existing local feature branch *in place* (e.g. `git branch -m <new-name>` while on that branch) after checking the new name does not already exist locally or remotely. If a rename is unsuitable, create an isolated Jira-named branch while preserving all existing edits, after inspecting status and confirming no loss. Do NOT start a second implementation, create duplicate patch files, wipe/reset/clean, overwrite a remote branch, or inadvertently switch the unrelated dirty DB checkout. Verify current branch name, HEAD and working-tree diff after any rename.
+
+Push **only** the new Jira-convention branch names; PRs should use those names. Do not push the old descriptive worktree branch names unless absolutely required and explained.
+
 ## 1. Five-minute final preflight, not another redesign
 
 In ONLY the two intended standalone worktrees:
-1. Check current branch, base, `git status --short`, `git diff --stat`, `git diff --check`, `git diff`, `git worktree list`.
+1. Check current Jira-convention branch (after safe rename), base, `git status --short`, `git diff --stat`, `git diff --check`, `git diff`, `git worktree list`.
 2. Run `git fetch origin main` in each repository. Compare with each feature base. If main has advanced, inspect overlap; integrate carefully **without wiping unstaged edits**. You may commit the current feature changes first and then rebase the isolated feature branch onto latest main, **only after verifying the exact diff and that no foreign changes are introduced**. Never use hard reset or clean. If there is a nontrivial conflict, stop that repository and report the precise conflict rather than invent a resolution.
 3. Verify source/DB alignment: header column, PL/SQL package spec/body declaration and insert mapping, Java declared SQL parameter order/map, source/type, branch mapping, and single logging boundary. Check rollback drops only the feature-owned Portfolio column. Confirm no inherited Cash SI code is included.
 4. Keep `VARCHAR2(12)` and existing mnemonic fallback as implemented; **do not rewrite the converter**. State that business confirmation is pending in PR descriptions.
@@ -28,9 +44,9 @@ In ONLY the two intended standalone worktrees:
 
 ## 2. COMMIT and PUSH the correct standalone changes
 
-**Java feature branch:** stage ONLY the six existing relevant source/test files; review the staged diff; commit a concise message covering the two related incoming-static Jira tasks. Push that feature branch to the existing authorized corporate `origin`.
+**Java Jira-named feature branch:** stage ONLY the six existing relevant source/test files; review the staged diff; commit a concise message covering the two related incoming-static Jira tasks. Push that feature branch to the existing authorized corporate `origin`.
 
-**DB Portfolio feature branch:** stage ONLY the four Portfolio-owned files (table DDL, package, release migration, rollback migration); review the staged diff against latest intended main and confirm no Cash SI changes; commit a concise Portfolio DB message. Push to authorized corporate `origin`.
+**DB Portfolio Jira-named feature branch:** stage ONLY the four Portfolio-owned files (table DDL, package, release migration, rollback migration); review the staged diff against latest intended main and confirm no Cash SI changes; commit a concise Portfolio DB message. Push to authorized corporate `origin`.
 
 Do not stage any evidence output, local patches, old compile logs, secrets, unrelated files, or original dirty worktree files. Do not delete any old branch/worktree or modify anyone else's pending PR.
 
@@ -56,8 +72,8 @@ If the corporate auth/SSO prevents draft PR creation, still finish the safe loca
 ## 4. Final output ONLY — no more phases
 
 Return concisely:
-- Java branch, commit SHA, push status, draft PR URL (if created).
-- DB branch, commit SHA, push status, draft PR URL (if created).
+- Java Jira ID(s), branch name, commit SHA, push status, draft PR URL (if created).
+- DB Jira ID, branch name, commit SHA, push status, draft PR URL (if created).
 - Actual latest base checks and 125-test suite outcome, whether rerun.
 - Remaining mandatory review/Oracle verification and future Cash SI argument-order warning.
 - Confirmation no original dirty worktrees, unrelated files or pending colleague PRs were changed.
