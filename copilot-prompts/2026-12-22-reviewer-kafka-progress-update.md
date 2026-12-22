@@ -1,0 +1,1 @@
+Hi Harsha, I was able to start the service locally and test both Customer and Portfolio flows via Kafka. Customer incoming-static header and fragment persistence is successful. Portfolio main processing is also successful, even when auxiliary logging fails. I'm completing the remaining test-data and DEV branch-mapping validations.
